@@ -5,6 +5,8 @@ const userRouter = require('./routes/users')
 
 const app = express();
 app.use(express.static('public'));
+// อ่าน body ที่ส่งมาเป็น JSON (ใช้กับ POST และ PUT) ได้ค่าใน req.body
+app.use(express.json());
  
 // URL ไหนขึ้นต้นด้วย /api/evaluatees ส่งต่อให้ไฟล์ routes/evaluatees.js จัดการ
 app.use('/api/departments', departmentRouter);

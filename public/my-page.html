@@ -1,0 +1,181 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบประเมินบุคลากร</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #eef2f7;
+            color: #263449;
+            margin: 0;
+            padding: 35px;
+        }
+
+        .main {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        header {
+            background: linear-gradient(120deg, #172554, #2563eb);
+            color: white;
+            padding: 28px 35px;
+            border-radius: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 12px #00000015;
+        }
+
+        header h2 {
+            margin: 0;
+            font-size: 25px;
+        }
+
+        header span {
+            font-size: 14px;
+            color: #dbeafe;
+        }
+
+        #msg {
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 18px 22px;
+            margin: 22px 0;
+            border-radius: 10px;
+            border-left: 5px solid #2563eb;
+        }
+
+        .container {
+            display: flex;
+            gap: 22px;
+            margin-bottom: 22px;
+        }
+
+        .box {
+            flex: 1;
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            min-height: 310px;
+            box-shadow: 0 4px 12px #00000010;
+        }
+
+        .box h3 {
+            margin-top: 0;
+            margin-bottom: 22px;
+            font-size: 20px;
+            color: #1e3a8a;
+            border-bottom: 2px solid #e5eaf2;
+            padding-bottom: 15px;
+        }
+
+        ul {
+            padding-left: 22px;
+            line-height: 2.5;
+            color: #475569;
+        }
+
+        footer {
+            background: #172554;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            border-radius: 12px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 650px) {
+            body {
+                padding: 15px;
+            }
+
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+
+            .container {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="main">
+
+    <header>
+        <h2>ระบบประเมินบุคลากร</h2>
+        <span>ชื่อ-สกุล : กันตพงศ์ แสนบุตร | รหัส : 69319010004</span>
+    </header>
+
+    <div id="msg">
+        
+    </div>
+
+    <div class="container">
+
+        <div class="box">
+            <h3>แผนกในวิทยาลัย</h3>
+            <ul id="deptList"></ul>
+        </div>
+
+        <div class="box">
+            <h3>บุคลากร</h3>
+            <ul id="userList">
+                <li>กำลังโหลดข้อมูล...</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <footer>
+        วิชา Back-End 31901-2005
+    </footer>
+
+</div>
+  <script>
+    
+    async function showDepartments() {
+  const res = await fetch('/api/departments');
+  const json = await res.json();
+  document.getElementById('msg').innerHTML = json.message;
+    let html = '';
+  for (const d of json.data) {
+    html = html + '<li>' + d.id + '. ' + d.name + '</li>';
+  }
+  document.getElementById('deptList').innerHTML = html;
+
+}
+ 
+showDepartments();
+async function showUsers() {
+  const res = await fetch('/api/users');
+  const json = await res.json();
+
+  let html = '';
+
+  for (const u of json.data) {
+    html += '<li>' + u.full_name + ' แผนก ' + u.department + '</li>';
+  }
+
+  document.getElementById('userList').innerHTML = html;
+}
+
+showUsers();
+
+  </script>
+
+</body>
+</html>
