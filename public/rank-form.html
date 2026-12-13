@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>เพิ่มวิทยฐานะ</title>
+  <style>
+    body { font-family: sans-serif; margin: 0; background: #f5f5f5; }
+    header { background: #1f3a5f; color: white; padding: 16px 24px; }
+    header h1 { margin: 0; font-size: 24px; }
+    header a { color: #cfe0f5; }
+    main { display: flex; gap: 24px; padding: 24px; }
+    .box { flex: 1; background: white; padding: 16px; border: 1px solid #ddd; }
+    label { display: block; margin-bottom: 12px; }
+    input, select { display: block; width: 100%; padding: 6px; margin-top: 4px; box-sizing: border-box; }
+    button { padding: 8px 20px; background: #1f3a5f; color: white; border: 0; }
+    #errorList { color: #b91c1c; }
+    #rankList li { margin-bottom: 6px; }
+    #rankList button { padding: 2px 10px; margin-left: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>เพิ่มวิทยฐานะ</h1>
+    <a href="/">← กลับหน้าบุคลากร</a>
+  </header>
+
+  <main>
+    <div class="box">
+      <form id="rankForm">
+        <label>ชื่อวิทยฐานะ <input id="name"></label>
+        <label>ลำดับ <input id="sort_order" type="number"></label>
+        <button type="submit" id="saveBtn">บันทึก</button>
+        <button type="button" id="cancelBtn" onclick="cancelEdit()" style="display: none;">ยกเลิก</button>
+      </form>
+      <p id="msg"></p>
+      <ul id="errorList"></ul>
+    </div>
+    <div class="box">
+      <h2>วิทยฐานะทั้งหมด</h2>
+      <ul id="rankList"></ul>
+    </div>
+  </main>
+
+<script>
+  let editId = null;   // null = โหมดเพิ่ม, มีเลข = กำลังแก้ไข id นั้น
+
+  // แสดงรายการวิทยฐานะ พร้อมปุ่มแก้ไขและลบ
+  async function showRanks() {
+    const res = await fetch('/api/academic-ranks');
+    const json = await res.json();
+    let html = '';
+    for (const r of json.data) {
+      html = html + '<li>' + r.sort_order + '. ' + r.name +
+        ' <button onclick="startEdit(' + r.id + ', \'' + r.name + '\', ' + r.sort_order + ')">แก้ไข</button>' +
+        '<button onclick="deleteRank(' + r.id + ', \'' + r.name + '\')">ลบ</button></li>';
+    }
+    document.getElementById('rankList').innerHTML = html;
+  }
+
+  // กดแก้ไข: ใส่ค่าเดิมลงฟอร์ม แล้วเปลี่ยนเป็นโหมดแก้ไข
+  function startEdit(id, name, sort_order) {
+    editId = id;
+    document.getElementById('name').value = name;
+    document.getElementById('sort_order').value = sort_order;
+    document.getElementById('saveBtn').innerHTML = 'บันทึกการแก้ไข';
+    document.getElementById('cancelBtn').style.display = 'inline';
+  }
+
+  // กลับเป็นโหมดเพิ่ม
+  function cancelEdit() {
+    editId = null;
+    document.getElementById('rankForm').reset();
+    document.getElementById('saveBtn').innerHTML = 'บันทึก';
+    document.getElementById('cancelBtn').style.display = 'none';
+  }
+
+  // ส่งข้อมูลในฟอร์มไปที่ API: เพิ่ม = POST, แก้ไข = PUT
+  async function saveRank(event) {
+    event.preventDefault();
+
+    const body = {
+      name: document.getElementById('name').value,
+      sort_order: document.getElementById('sort_order').value
+    };
+
+    let url = '/api/academic-ranks';
+    let method = 'POST';
+    if (editId) {
+      url = '/api/academic-ranks/' + editId;
+      method = 'PUT';
+    }
+
+    const res = await fetch(url, {
+      method: method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const json = await res.json();
+
+    document.getElementById('msg').innerHTML = res.status + ' ' + json.message;
+
+    let html = '';
+    if (res.status === 400) {
+      for (const e of json.data) {
+        html = html + '<li>' + e + '</li>';
+      }
+    }
+    document.getElementById('errorList').innerHTML = html;
+
+    if (res.status === 201 || res.status === 200) {
+      cancelEdit();
+      showRanks();
+    }
+  }
+
+  // ลบ: ถามยืนยันก่อน แล้วส่ง DELETE
+  async function deleteRank(id, name) {
+    if (!confirm('ลบวิทยฐานะ ' + name + ' ใช่ไหม')) {
+      return;
+    }
+    const res = await fetch('/api/academic-ranks/' + id, { method: 'DELETE' });
+    const json = await res.json();
+    document.getElementById('msg').innerHTML = res.status + ' ' + json.message;
+    document.getElementById('errorList').innerHTML = '';
+    if (res.status === 200) {
+      showRanks();
+    }
+  }
+
+  document.getElementById('rankForm').addEventListener('submit', saveRank);
+  showRanks();
+</script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>เพิ่มบุคลากร</title>
+  <style>
+    body { font-family: sans-serif; margin: 0; background: #f5f5f5; }
+    header { background: #1f3a5f; color: white; padding: 16px 24px; }
+    header h1 { margin: 0; font-size: 24px; }
+    header a { color: #cfe0f5; }
+    main { display: flex; gap: 24px; padding: 24px; }
+    .box { flex: 1; background: white; padding: 16px; border: 1px solid #ddd; }
+    label { display: block; margin-bottom: 12px; }
+    input, select { display: block; width: 100%; padding: 6px; margin-top: 4px; box-sizing: border-box; }
+    button { padding: 8px 20px; background: #1f3a5f; color: white; border: 0; }
+    #errorList { color: #b91c1c; }
+    #userList li { margin-bottom: 6px; }
+    #userList button { padding: 2px 10px; margin-left: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>เพิ่มบุคลากร</h1>
+    <a href="/">← กลับหน้าบุคลากร</a>
+  </header>
+
+  <main>
+    <div class="box">
+      <form id="userForm">
+        <label>ชื่อ-สกุล <input id="full_name"></label>
+        <label>อีเมล <input id="email"></label>
+        <label>รหัสผ่าน <input id="password" type="password"></label>
+        <label>บทบาท
+          <select id="role">
+            <option value="evaluatee">evaluatee (ผู้รับการประเมิน)</option>
+            <option value="evaluator">evaluator (ผู้ประเมิน)</option>
+            <option value="admin">admin (ผู้ดูแลระบบ)</option>
+          </select>
+        </label>
+        <label>แผนก <select id="department_id"></select></label>
+        <label>วิทยฐานะ <select id="academic_rank_id"></select></label>
+        <button type="submit" id="saveBtn">บันทึก</button>
+        <button type="button" id="cancelBtn" onclick="cancelEdit()" style="display: none;">ยกเลิก</button>
+      </form>
+      <p id="msg"></p>
+      <ul id="errorList"></ul>
+    </div>
+    <div class="box">
+      <h2>รายชื่อบุคลากร</h2>
+      <ul id="userList"></ul>
+    </div>
+  </main>
+
+<script>
+  let editId = null;   // null = โหมดเพิ่ม, มีเลข = กำลังแก้ไข id นั้น
+
+  // 1) โหลดตัวเลือกแผนกวิชา
+  async function loadDepartments() {
+    const res = await fetch('/api/departments');
+    const json = await res.json();
+    let html = '<option value="">-- เลือก --</option>';
+    for (const d of json.data) {
+      html = html + '<option value="' + d.id + '">' + d.name + '</option>';
+    }
+    document.getElementById('department_id').innerHTML = html;
+  }
+
+  // 2) โหลดตัวเลือกวิทยฐานะ
+  async function loadRanks() {
+    const res = await fetch('/api/academic-ranks');
+    const json = await res.json();
+    let html = '<option value="">-- เลือก --</option>';
+    for (const r of json.data) {
+      html = html + '<option value="' + r.id + '">' + r.name + '</option>';
+    }
+    document.getElementById('academic_rank_id').innerHTML = html;
+  }
+
+  // 3) แสดงรายชื่อบุคลากร พร้อมปุ่มแก้ไขและลบ
+  async function showUsers() {
+    const res = await fetch('/api/users');
+    const json = await res.json();
+    let html = '';
+    for (const u of json.data) {
+      html = html + '<li>' + u.full_name + ' (' + (u.department || 'ไม่มีแผนก') + ')' +
+        ' <button onclick="startEdit(' + u.id + ')">แก้ไข</button>' +
+        '<button onclick="deleteUser(' + u.id + ', \'' + u.full_name + '\')">ลบ</button></li>';
+    }
+    document.getElementById('userList').innerHTML = html;
+  }
+
+  // 4) กดแก้ไข: ดึงข้อมูลคนนั้นจาก API แล้วใส่ลงทุกช่องในฟอร์ม
+  async function startEdit(id) {
+    const res = await fetch('/api/users/' + id);
+    const json = await res.json();
+    const u = json.data;
+    editId = id;
+    document.getElementById('full_name').value = u.full_name;
+    document.getElementById('email').value = u.email;
+    document.getElementById('password').value = '';
+    document.getElementById('password').disabled = true;   // ตอนแก้ไขไม่แก้รหัสผ่าน
+    document.getElementById('role').value = u.role;
+    document.getElementById('department_id').value = u.department_id || '';
+    document.getElementById('academic_rank_id').value = u.academic_rank_id || '';
+    document.getElementById('saveBtn').innerHTML = 'บันทึกการแก้ไข';
+    document.getElementById('cancelBtn').style.display = 'inline';
+  }
+
+  // กลับเป็นโหมดเพิ่ม
+  function cancelEdit() {
+    editId = null;
+    document.getElementById('userForm').reset();
+    document.getElementById('password').disabled = false;
+    document.getElementById('saveBtn').innerHTML = 'บันทึก';
+    document.getElementById('cancelBtn').style.display = 'none';
+  }
+
+  // 5) บันทึก: เพิ่ม = POST, แก้ไข = PUT
+  async function saveUser(event) {
+    event.preventDefault();
+
+    const body = {
+      full_name: document.getElementById('full_name').value,
+      email: document.getElementById('email').value,
+      password: document.getElementById('password').value,
+      role: document.getElementById('role').value,
+      department_id: document.getElementById('department_id').value,
+      academic_rank_id: document.getElementById('academic_rank_id').value
+    };
+
+    let url = '/api/users';
+    let method = 'POST';
+    if (editId) {
+      url = '/api/users/' + editId;
+      method = 'PUT';
+    }
+
+    const res = await fetch(url, {
+      method: method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const json = await res.json();
+
+    document.getElementById('msg').innerHTML = res.status + ' ' + json.message;
+
+    let html = '';
+    if (res.status === 400) {
+      for (const e of json.data) {
+        html = html + '<li>' + e + '</li>';
+      }
+    }
+    document.getElementById('errorList').innerHTML = html;
+
+    if (res.status === 201 || res.status === 200) {
+      cancelEdit();
+      showUsers();
+    }
+  }
+
+  // 6) ลบ: ถามยืนยันก่อน แล้วส่ง DELETE
+  async function deleteUser(id, full_name) {
+    if (!confirm('ลบบุคลากร ' + full_name + ' ใช่ไหม')) {
+      return;
+    }
+    const res = await fetch('/api/users/' + id, { method: 'DELETE' });
+    const json = await res.json();
+    document.getElementById('msg').innerHTML = res.status + ' ' + json.message;
+    document.getElementById('errorList').innerHTML = '';
+    if (res.status === 200) {
+      showUsers();
+    }
+  }
+
+  document.getElementById('userForm').addEventListener('submit', saveUser);
+  loadDepartments();
+  loadRanks();
+  showUsers();
+</script>
+</body>
+</html>
