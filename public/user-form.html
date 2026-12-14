@@ -22,6 +22,7 @@
   <header>
     <h1>เพิ่มบุคลากร</h1>
     <a href="/">← กลับหน้าบุคลากร</a>
+    <p><span id="who"></span> <button onclick="logout()">ออกจากระบบ</button></p>
   </header>
 
   <main>
@@ -52,6 +53,20 @@
   </main>
 
 <script>
+  // อ่าน token ที่หน้า login เก็บไว้ ถ้าไม่มี ให้ไปหน้า login
+  const token = localStorage.getItem('token');
+  if (!token) {
+    location.href = '/login.html';
+  }
+  document.getElementById('who').innerHTML = localStorage.getItem('full_name');
+
+  // ออกจากระบบ: ลบ token แล้วไปหน้า login
+  function logout() {
+    localStorage.removeItem('token');
+    localStorage.removeItem('full_name');
+    location.href = '/login.html';
+  }
+
   let editId = null;   // null = โหมดเพิ่ม, มีเลข = กำลังแก้ไข id นั้น
 
   // 1) โหลดตัวเลือกแผนกวิชา
@@ -137,10 +152,14 @@
 
     const res = await fetch(url, {
       method: method,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
       body: JSON.stringify(body)
     });
     const json = await res.json();
+    if (res.status === 401) {
+      logout();
+      return;
+    }
 
     document.getElementById('msg').innerHTML = res.status + ' ' + json.message;
 
@@ -163,8 +182,15 @@
     if (!confirm('ลบบุคลากร ' + full_name + ' ใช่ไหม')) {
       return;
     }
-    const res = await fetch('/api/users/' + id, { method: 'DELETE' });
+    const res = await fetch('/api/users/' + id, {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
     const json = await res.json();
+    if (res.status === 401) {
+      logout();
+      return;
+    }
     document.getElementById('msg').innerHTML = res.status + ' ' + json.message;
     document.getElementById('errorList').innerHTML = '';
     if (res.status === 200) {

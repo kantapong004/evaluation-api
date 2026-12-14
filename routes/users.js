@@ -1,5 +1,6 @@
 const express = require('express');
 const db = require('../db');
+const verifyToken = require('../middleware/auth');
 const bcrypt = require('bcryptjs');
 
 const router = express.Router();
@@ -63,7 +64,7 @@ data: rows[0]
 
 // POST /api/users เพิ่มบุคลากร
 // body: { "full_name", "email", "password", "role", "department_id", "academic_rank_id" }
-router.post('/', async (req, res) => {
+router.post('/', verifyToken, async (req, res) => {
   const { full_name, email, password, role, department_id, academic_rank_id } = req.body;
 
   // 1) ตรวจข้อมูล เก็บข้อผิดทุกข้อไว้ใน errors
@@ -106,7 +107,7 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /api/users/:id แก้ไขบุคลากร (ไม่แก้รหัสผ่าน)
-router.put('/:id', async (req, res) => {
+router.put('/:id', verifyToken, async (req, res) => {
   const id = req.params.id;
   const { full_name, email, role, department_id, academic_rank_id } = req.body;
 
@@ -148,7 +149,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // DELETE /api/users/:id ลบบุคลากร (ลบไม่ได้ถ้ามีข้อมูลการประเมินแล้ว)
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', verifyToken, async (req, res) => {
   const id = req.params.id;
   try {
     const [result] = await db.query('DELETE FROM users WHERE id = ?', [id]);

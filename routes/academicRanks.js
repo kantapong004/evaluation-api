@@ -1,5 +1,6 @@
 const express = require('express');
 const db = require('../db');
+const verifyToken = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -10,7 +11,7 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/academic-ranks เพิ่มวิทยฐานะ body: { "name": "...", "sort_order": 7 }
-router.post('/', async (req, res) => {
+router.post('/', verifyToken, async (req, res) => {
   const { name, sort_order } = req.body;
 
   // 1) ตรวจข้อมูล เก็บข้อผิดทุกข้อไว้ใน errors
@@ -46,7 +47,7 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /api/academic-ranks/:id  แก้ไขวิทยฐานะ
-router.put('/:id', async (req, res) => {
+router.put('/:id', verifyToken, async (req, res) => {
   const id = req.params.id;
   const { name, sort_order } = req.body;
 
@@ -81,7 +82,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // DELETE /api/academic-ranks/:id  ลบวิทยฐานะ (ลบไม่ได้ถ้ายังมีบุคลากรใช้อยู่)
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', verifyToken, async (req, res) => {
   const id = req.params.id;
   try {
     const [result] = await db.query('DELETE FROM academic_ranks WHERE id = ?', [id]);
